@@ -5,7 +5,8 @@ import { load, save, cx, nowTime } from './lib/utils.js';
 import { DICT } from './lib/i18n.js';
 import { Avatar, Logo, LangSwitch, ModeSwitcher } from './components/ui.jsx';
 import { Onboarding } from './components/Onboarding.jsx';
-import { Discovery, MatchModal } from './components/Discovery.jsx';
+import { Discovery, MatchModal, IntroSheet } from './components/Discovery.jsx';
+import { Assistant } from './components/Assistant.jsx';
 import { ChatList, ChatView } from './components/Chats.jsx';
 import { Profile } from './components/Profile.jsx';
 
@@ -21,6 +22,7 @@ export default function App() {
   const [match, setMatch] = useState(null);
   const [chatFilter, setChatFilter] = useState('all');
   const [toast, setToast] = useState(null);
+  const [introFor, setIntroFor] = useState(null);
   const t = DICT[lang];
 
   useEffect(() => { save({ lang, me, mode, chats }); }, [lang, me, mode, chats]);
@@ -87,12 +89,15 @@ export default function App() {
             {tab === 'chats' && (openChatObj
               ? <ChatView chat={openChatObj} me={me} t={t} onBack={() => setOpenId(null)} onSend={onSend} />
               : <ChatList chats={chats} t={t} openChat={openChat} filter={chatFilter} setFilter={setChatFilter} />)}
+            {tab === 'assistant' && <Assistant me={me} mode={mode} chats={chats} t={t}
+              onIntro={(user, m) => setIntroFor({ user, mode: m })}
+              goToSettings={() => { setTab('profile'); setTimeout(() => document.getElementById('ai-key')?.scrollIntoView({ block: 'center' }), 80); }} />}
             {tab === 'profile' && <Profile me={me} setMe={setMe} t={t} mode={mode} setMode={setMode} />}
           </main>
 
           <nav className="fixed bottom-0 inset-x-0 z-40 bg-surface backdrop-blur border-t border-line bottom-safe">
-            <div className="max-w-[460px] mx-auto grid grid-cols-3 gutter">
-              {[['feed', Compass, t.tab_feed], ['chats', MessageCircle, t.tab_chats], ['profile', User, t.tab_profile]].map(([k, Ic, label]) => (
+            <div className="max-w-[460px] mx-auto grid grid-cols-4 gutter">
+              {[['feed', Compass, t.tab_feed], ['assistant', Sparkles, t.tab_assistant], ['chats', MessageCircle, t.tab_chats], ['profile', User, t.tab_profile]].map(([k, Ic, label]) => (
                 <button key={k} type="button" onClick={() => { setTab(k); if (k !== 'chats') setOpenId(null); }}
                   className={cx('relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold', tab === k ? 'text-accent' : 'text-muted')}>
                   <Ic size={22} />{label}
@@ -103,6 +108,8 @@ export default function App() {
           </nav>
 
           {toast && <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 bg-ink text-bg text-sm font-medium px-4 py-2.5 rounded-full anim-pop flex items-center gap-2"><Check size={15} />{toast}</div>}
+          {introFor && <IntroSheet user={introFor.user} me={me} mode={introFor.mode} t={t} onClose={() => setIntroFor(null)}
+            onSend={(text) => { const f = introFor; setIntroFor(null); onConnect(f.user, f.mode, text); }} />}
           {match && <MatchModal user={match.user} mode={match.mode} t={t} me={me}
             onClose={() => setMatch(null)} onWrite={() => { const id = match.chatId; setMatch(null); openChat(id); }} />}
         </div>

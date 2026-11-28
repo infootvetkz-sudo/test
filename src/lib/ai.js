@@ -174,3 +174,104 @@ export async function explainMatch({ me, user, mode, lang }) {
 export async function testConnection(settings) {
   return chat([{ role: 'user', content: 'Ответь одним словом: ок' }], { maxTokens: 5, temperature: 0, settings });
 }
+
+/* ---------- Assistant (free chat agent) ---------- */
+
+// Streams the answer token by token. onDelta receives the full text so far.
+export async function chatStream(messages, onDelta, { maxTokens = 900, temperature = 0.7, signal } = {}) {
+  const { key, model } = getAiSettings();
+  if (!key) throw new AiError('no_key', 'No API key');
+  let res;
+  try {
+    res = await fetch(ENDPOINT, {
+      method: 'POST',
+      signal,
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': typeof location !== 'undefined' ? location.origin : 'https://networkingz.kz',
+        'X-Title': 'networkingz.kz',
+      },
+      body: JSON.stringify({ model: model || DEFAULT_MODEL, messages, max_tokens: maxTokens, temperature, stream: true }),
+    });
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    throw new AiError('network', e.message);
+  }
+  if (!res.ok) {
+    const code = res.status === 401 || res.status === 403 ? 'auth' : res.status === 402 ? 'credits'
+      : res.status === 429 ? 'rate' : res.status === 400 || res.status === 404 ? 'model' : 'other';
+    throw new AiError(code, `HTTP ${res.status}`);
+  }
+  // Non-streaming fallback (some proxies or models ignore stream: true)
+  if (!res.body || !(res.headers.get('content-type') || '').includes('event-stream')) {
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content?.trim() || '';
+    if (!text) throw new AiError('empty', 'Empty response');
+    onDelta(text);
+    return text;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '', full = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const line of lines) {
+      const l = line.trim();
+      if (!l.startsWith('data:')) continue; // skips ": OPENROUTER PROCESSING" keep-alive comments
+      const payload = l.slice(5).trim();
+      if (payload === '[DONE]') continue;
+      try {
+        const j = JSON.parse(payload);
+        if (j.error) throw new AiError('other', j.error.message || 'stream error');
+        const delta = j.choices?.[0]?.delta?.content;
+        if (delta) { full += delta; onDelta(full); }
+      } catch (e) {
+        if (e instanceof AiError) throw e;
+      }
+    }
+  }
+  if (!full.trim()) throw new AiError('empty', 'Empty response');
+  return full;
+}
+
+function describeAll(person) {
+  return MODES_ALL.filter(m => person.modes?.[m] && (person.modes[m].on !== false))
+    .map(m => `  [${m}] ` + describe(person, m).split('\n').slice(3).join('; '))
+    .join('\n');
+}
+const MODES_ALL = ['love', 'friends', 'business'];
+
+export function assistantSystem({ me, users, chats, mode, lang }) {
+  const people = users.map(u => `- id=${u.id}: ${u.name}, ${u.age}, ${u.city}${u.job ? ', ' + u.job : ''}\n${describeAll(u)}`).join('\n');
+  const myModes = MODES_ALL.filter(m => me.modes[m]?.on);
+  const chatList = chats.map(c => {
+    const u = users.find(x => x.id === c.userId);
+    const last = c.msgs.slice(-3).map(m => (m.me ? 'Я' : u?.name) + ': ' + m.t).join(' / ');
+    return `- ${u?.name} (id=${c.userId}, режим ${c.mode}): ${last || 'переписки пока нет'}`;
+  }).join('\n');
+  return `${SYSTEM(lang)}
+
+Ты — личный ИИ-агент пользователя в networkingz.kz. Помогаешь находить нужных людей, готовиться к знакомствам и встречам, писать сообщения и улучшать анкету.
+
+Анкета пользователя (${me.name}, ${me.age}, ${me.city}). О себе: ${me.bio || '—'}
+${myModes.map(m => `  [${m}] ` + describe(me, m).split('\n').slice(3).join('; ')).join('\n') || '  (режимы выключены)'}
+Сейчас в ленте выбран режим: ${mode}.
+
+Люди в ленте (режимы: love — отношения, friends — друзья, business — бизнес):
+${people}
+
+Текущие чаты пользователя:
+${chatList || '- нет'}
+
+Правила:
+- Рекомендуй только людей из списка выше. Не выдумывай людей и факты.
+- Когда рекомендуешь человека, поставь на отдельной строке метку [[id|режим]], например [[u3|business]]. Режим должен быть одним из режимов этого человека. Приложение покажет на месте метки карточку с кнопкой «Написать».
+- Учитывай контекст режима: в бизнесе не обсуждай семью и внешность, в отношениях не обсуждай деньги и инвестиции.
+- Отвечай коротко и по делу: 2–6 предложений или короткий список. Можно использовать **жирный** и списки через «- ».
+- Не проси и не обсуждай пароли, ключи и платёжные данные.`;
+}
