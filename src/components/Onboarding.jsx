@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersHorizontal, Sparkles, Camera, ChevronLeft, ChevronRight, EyeOff, Eye, Check, Compass, RotateCcw, Globe, Building2, Wallet, Clock, Baby, Target, Zap, Pencil, Info } from 'lucide-react';
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
+import { AiImprove } from './AiTools.jsx';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
 export function Onboarding({ t, lang, setLang, initial, onDone }) {
@@ -60,7 +61,7 @@ export function Onboarding({ t, lang, setLang, initial, onDone }) {
               <Field label={t.city}>
                 <select id="ob-city" className={inputCls} value={p.city} onChange={e => setP({ ...p, city: e.target.value })}>{CITIES.map(c => <option key={c}>{c}</option>)}</select>
               </Field>
-              <Field label={t.bio}><textarea id="ob-bio" rows={2} className={inputCls} value={p.bio} onChange={e => setP({ ...p, bio: e.target.value })} /></Field>
+              <div className="flex flex-col gap-2"><Field label={t.bio}><textarea id="ob-bio" rows={2} className={inputCls} value={p.bio} onChange={e => setP({ ...p, bio: e.target.value })} /></Field><AiImprove id="ob-bio-ai" kind="bio" text={p.bio} me={p} mode={MODES.find(m => p.modes[m].on) || 'love'} t={t} onResult={bio => setP(prev => ({ ...prev, bio }))} /></div>
             </>)}
 
             {step === 1 && (<>
@@ -90,7 +91,8 @@ export function Onboarding({ t, lang, setLang, initial, onDone }) {
                   </button>
                 ); })}
               </div>
-              {dm && <ModeFields mode={dm} data={p.modes[dm]} set={d => setMode(dm, d)} t={t} />}
+              {dm && <ModeFields mode={dm} data={p.modes[dm]} set={d => setMode(dm, d)} t={t}
+                noteAction={(data, set) => <AiImprove kind="business" text={data.note} me={p} mode="business" t={t} onResult={note => set({ ...data, note })} />} />}
             </>)}
           </section>
 

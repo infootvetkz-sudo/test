@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersHorizontal, Sparkles, Camera, ChevronLeft, ChevronRight, EyeOff, Eye, Check, Compass, RotateCcw, Globe, Building2, Wallet, Clock, Baby, Target, Zap, Pencil, Info } from 'lucide-react';
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
+import { AiButton, AiErrorNote, MatchReason, useAi } from './AiTools.jsx';
+import { generateIcebreakers } from '../lib/ai.js';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
 export function PersonCard({ user, mode, t, anim }) {
@@ -121,6 +123,7 @@ export function Discovery({ mode, t, me, onConnect, seen, setSeen }) {
       {current ? (
         <>
           <PersonCard key={current.id + mode} user={current} mode={mode} t={t} anim={anim || 'anim-pop'} />
+          {!anim && <MatchReason key={'why-' + current.id + mode} me={me} user={current} mode={mode} t={t} />}
           <div className="flex items-center gap-3">
             <button type="button" onClick={doPass} aria-label={t.pass}
               className="w-14 h-14 rounded-full border-2 border-line bg-surface grid place-items-center text-pass hover:text-ink shrink-0"><X size={26} /></button>
@@ -141,14 +144,20 @@ export function Discovery({ mode, t, me, onConnect, seen, setSeen }) {
         </div>
       )}
 
-      {intro !== null && current && <IntroSheet user={current} mode={mode} t={t} onClose={() => setIntro(null)} onSend={doSend} />}
+      {intro !== null && current && <IntroSheet user={current} me={me} mode={mode} t={t} onClose={() => setIntro(null)} onSend={doSend} />}
     </div>
   );
 }
 
 
-export function IntroSheet({ user, mode, t, onClose, onSend }) {
+export function IntroSheet({ user, me, mode, t, onClose, onSend }) {
   const [text, setText] = useState('');
+  const [aiList, setAiList] = useState([]);
+  const ai = useAi(t.code);
+  const suggest = async () => {
+    const list = await ai.run(() => generateIcebreakers({ me, user, mode, lang: t.code }));
+    if (list) { setAiList(list); setText(list[0]); }
+  };
   return (
     <Sheet onClose={onClose}>
       <div data-mode={mode} className="flex flex-col gap-4">
@@ -161,10 +170,14 @@ export function IntroSheet({ user, mode, t, onClose, onSend }) {
           <button type="button" onClick={onClose} className="ml-auto text-muted" aria-label="Закрыть"><X size={20} /></button>
         </div>
         <p className="text-sm text-muted">{t.intro_hint}</p>
-        <div className="flex flex-col gap-2">
-          {ICEBREAKERS[mode].map(s => (
+        <div className="flex flex-col gap-1.5 items-start">
+          <AiButton id="intro-ai" onClick={suggest} loading={ai.loading}>{ai.loading ? t.ai_thinking : aiList.length ? t.ai_more : t.ai_icebreakers}</AiButton>
+          <AiErrorNote error={ai.error} />
+        </div>
+        <div className="flex flex-col gap-2 max-h-[34vh] overflow-y-auto">
+          {(aiList.length ? aiList : ICEBREAKERS[mode]).map(s => (
             <button key={s} type="button" onClick={() => setText(s)} className={cx('text-left text-sm px-3 py-2 rounded-xl border', text === s ? 'border-accent bg-accentsoft' : 'border-line bg-surface2')}>
-              <Zap size={12} className="inline mr-1 text-accent" />{s}
+              {aiList.length ? <Sparkles size={12} className="inline mr-1 text-accent" /> : <Zap size={12} className="inline mr-1 text-accent" />}{s}
             </button>
           ))}
         </div>

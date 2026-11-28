@@ -37,7 +37,7 @@ export function Toggle({ on, onChange, label, id }) {
 }
 
 /* ---------- Mode-specific field editors (shared by onboarding & profile) ---------- */
-export function ModeFields({ mode, data, set, t }) {
+export function ModeFields({ mode, data, set, t, noteAction }) {
   const toggleIn = (key, val) => {
     const arr = data[key] || [];
     set({ ...data, [key]: arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val] });
@@ -70,7 +70,10 @@ export function ModeFields({ mode, data, set, t }) {
           {['₸', '$'].map(c => <button key={c} type="button" onClick={() => set({ ...data, currency: c })} className={cx('px-4 font-semibold', data.currency === c ? 'bg-accent text-accentink' : 'bg-surface text-muted')}>{c}</button>)}
         </div>
       </div>
-      <Field label="Подробнее"><textarea id="biz-note" rows={2} className={inputCls} value={data.note} onChange={e => set({ ...data, note: e.target.value })} /></Field>
+      <div className="flex flex-col gap-2">
+        <Field label="Подробнее"><textarea id="biz-note" rows={3} className={inputCls} value={data.note} onChange={e => set({ ...data, note: e.target.value })} /></Field>
+        {noteAction ? noteAction(data, set) : null}
+      </div>
     </div>
   );
 }

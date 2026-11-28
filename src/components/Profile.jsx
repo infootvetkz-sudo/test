@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersHorizontal, Sparkles, Camera, ChevronLeft, ChevronRight, EyeOff, Eye, Check, Compass, RotateCcw, Globe, Building2, Wallet, Clock, Baby, Target, Zap, Pencil, Info } from 'lucide-react';
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
+import { AiImprove, AiSettings } from './AiTools.jsx';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
 export function Profile({ me, setMe, t, mode, setMode }) {
@@ -54,7 +55,8 @@ export function Profile({ me, setMe, t, mode, setMode }) {
       {m.on ? (
         <div className="bg-surface border border-line rounded-2xl p-4 flex flex-col gap-4">
           <h3 className="font-semibold flex items-center gap-2"><Pencil size={15} className="text-accent" />Анкета · {t['mode_' + tab]}</h3>
-          <ModeFields mode={tab} data={draft} set={setDraft} t={t} />
+          <ModeFields mode={tab} data={draft} set={setDraft} t={t}
+            noteAction={(data, set) => <AiImprove kind="business" text={data.note} me={{ ...me, modes: { ...me.modes, business: data } }} mode="business" t={t} onResult={note => set({ ...data, note })} />} />
           <button type="button" onClick={doSave} className="py-3 rounded-2xl bg-accent text-accentink font-semibold flex items-center justify-center gap-2">
             {flash ? <><Check size={17} />{t.saved}</> : t.save}
           </button>
@@ -62,6 +64,7 @@ export function Profile({ me, setMe, t, mode, setMode }) {
       ) : (
         <p className="text-sm text-muted text-center py-4">{t.mode_off}</p>
       )}
+      <AiSettings t={t} />
     </div>
   );
 }

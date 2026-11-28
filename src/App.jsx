@@ -85,7 +85,7 @@ export default function App() {
           <main className="flex-1 gutter pt-4 pb-28">
             {tab === 'feed' && <Discovery mode={mode} t={t} me={me} onConnect={onConnect} seen={seen} setSeen={setSeen} />}
             {tab === 'chats' && (openChatObj
-              ? <ChatView chat={openChatObj} t={t} onBack={() => setOpenId(null)} onSend={onSend} />
+              ? <ChatView chat={openChatObj} me={me} t={t} onBack={() => setOpenId(null)} onSend={onSend} />
               : <ChatList chats={chats} t={t} openChat={openChat} filter={chatFilter} setFilter={setChatFilter} />)}
             {tab === 'profile' && <Profile me={me} setMe={setMe} t={t} mode={mode} setMode={setMode} />}
           </main>

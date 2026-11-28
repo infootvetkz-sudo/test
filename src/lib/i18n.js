@@ -1,6 +1,12 @@
 // Interface strings in Russian and Kazakh
 export const DICT = {
   ru: {
+    code: 'ru',
+    ai_title: 'ИИ-помощник (OpenRouter)', ai_desc: 'Придумывает первые сообщения, улучшает текст анкеты и объясняет, почему вам стоит познакомиться.',
+    ai_key: 'Ключ OpenRouter', ai_model: 'Модель', ai_model_hint: 'openrouter/auto выбирает модель сам. Можно указать любую модель с openrouter.ai/models.',
+    ai_save_check: 'Сохранить и проверить', ai_remove: 'Удалить', ai_ok: 'Ключ работает', ai_show: 'Показать ключ', ai_hide: 'Скрыть ключ',
+    ai_warning: 'Демо-режим: ключ хранится только в этом браузере и отправляется напрямую в OpenRouter. Не вводите его на чужих устройствах. Перед запуском для пользователей ключ нужно перенести на сервер.',
+    ai_icebreakers: 'Придумать с ИИ', ai_more: 'Ещё варианты', ai_thinking: 'Думаю…', ai_why: 'Почему вы совпали', ai_improve: 'Улучшить с ИИ', ai_write: 'Написать с ИИ', ai_reply: 'ИИ-подсказка',
     mode_love: 'Отношения', mode_friends: 'Друзья', mode_business: 'Бизнес',
     tab_feed: 'Лента', tab_chats: 'Чаты', tab_profile: 'Профиль',
     filters: 'Фильтры', city: 'Город', any_city: 'Все города', age: 'Возраст', role: 'Роль', all: 'Все',
@@ -26,6 +32,12 @@ export const DICT = {
     lang: 'Язык', you_liked: 'Интро отправлено', waiting: 'Ждём ответа', online: 'в сети', today: 'сегодня',
   },
   kz: {
+    code: 'kz',
+    ai_title: 'ЖИ-көмекші (OpenRouter)', ai_desc: 'Алғашқы хабарламаларды ойлап табады, анкета мәтінін жақсартады және неге танысу керегін түсіндіреді.',
+    ai_key: 'OpenRouter кілті', ai_model: 'Модель', ai_model_hint: 'openrouter/auto модельді өзі таңдайды. openrouter.ai/models сайтындағы кез келген модельді көрсетуге болады.',
+    ai_save_check: 'Сақтау және тексеру', ai_remove: 'Жою', ai_ok: 'Кілт жұмыс істейді', ai_show: 'Кілтті көрсету', ai_hide: 'Кілтті жасыру',
+    ai_warning: 'Демо-режим: кілт тек осы браузерде сақталады және OpenRouter-ге тікелей жіберіледі. Бөгде құрылғыларда енгізбеңіз. Пайдаланушыларға іске қоспас бұрын кілтті серверге көшіру керек.',
+    ai_icebreakers: 'ЖИ-мен ойлап табу', ai_more: 'Басқа нұсқалар', ai_thinking: 'Ойланып жатырмын…', ai_why: 'Неге сәйкес келдіңіздер', ai_improve: 'ЖИ-мен жақсарту', ai_write: 'ЖИ-мен жазу', ai_reply: 'ЖИ-кеңес',
     mode_love: 'Махаббат', mode_friends: 'Достар', mode_business: 'Бизнес',
     tab_feed: 'Лента', tab_chats: 'Чаттар', tab_profile: 'Профиль',
     filters: 'Сүзгілер', city: 'Қала', any_city: 'Барлық қалалар', age: 'Жасы', role: 'Рөлі', all: 'Барлығы',

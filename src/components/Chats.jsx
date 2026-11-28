@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersHorizontal, Sparkles, Camera, ChevronLeft, ChevronRight, EyeOff, Eye, Check, Compass, RotateCcw, Globe, Building2, Wallet, Clock, Baby, Target, Zap, Pencil, Info } from 'lucide-react';
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
+import { AiButton, AiErrorNote, useAi } from './AiTools.jsx';
+import { generateIcebreakers } from '../lib/ai.js';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
 export function ChatList({ chats, t, openChat, filter, setFilter }) {
@@ -36,9 +38,15 @@ export function ChatList({ chats, t, openChat, filter, setFilter }) {
   );
 }
 
-export function ChatView({ chat, t, onBack, onSend }) {
+export function ChatView({ chat, me, t, onBack, onSend }) {
   const u = byId[chat.userId];
   const [text, setText] = useState('');
+  const [aiList, setAiList] = useState([]);
+  const ai = useAi(t.code);
+  const suggest = async () => {
+    const list = await ai.run(() => generateIcebreakers({ me, user: u, mode: chat.mode, lang: t.code, history: chat.msgs }));
+    if (list) setAiList(list);
+  };
   const endRef = useRef();
   useEffect(() => { endRef.current && endRef.current.scrollIntoView({ block: 'end' }); }, [chat.msgs.length]);
   const send = (s) => { const v = (s ?? text).trim(); if (!v) return; onSend(chat.id, v); setText(''); };
@@ -66,8 +74,19 @@ export function ChatView({ chat, t, onBack, onSend }) {
         <div ref={endRef} />
       </div>
       <div className="sticky bottom-[76px] flex flex-col gap-2 bg-bg pt-2">
+        {aiList.length > 0 && (
+          <div className="flex flex-col gap-1.5 anim-pop">
+            {aiList.map(s => (
+              <button key={s} type="button" onClick={() => { setText(s); setAiList([]); }} className="text-left text-sm px-3 py-2 rounded-xl border border-accent bg-accentsoft">
+                <Sparkles size={12} className="inline mr-1 text-accent" />{s}
+              </button>
+            ))}
+          </div>
+        )}
+        <AiErrorNote error={ai.error} />
         <div className="flex gap-1.5 scroll-x">
           <span className="text-[11px] uppercase tracking-wider font-semibold text-muted self-center shrink-0 flex items-center gap-1"><Sparkles size={12} />{t.icebreakers}</span>
+          <AiButton id="chat-ai" small onClick={suggest} loading={ai.loading}>{ai.loading ? t.ai_thinking : t.ai_reply}</AiButton>
           {ICEBREAKERS[chat.mode].map(s => (
             <button key={s} type="button" onClick={() => send(s)} className="shrink-0 text-xs px-3 py-1.5 rounded-full border border-line bg-surface hover:border-accent max-w-[260px] truncate">{s}</button>
           ))}
