@@ -54,9 +54,9 @@ export default function App() {
       setTimeout(() => setToast(null), 2200);
     }
   };
-  const onSend = (chatId, text) => {
+  const onSend = (chatId, text, img) => {
     const c = chats.find(x => x.id === chatId);
-    setChats(cs => cs.map(x => x.id === chatId ? { ...x, msgs: [...x.msgs, { me: true, t: text, time: nowTime() }] } : x));
+    setChats(cs => cs.map(x => x.id === chatId ? { ...x, msgs: [...x.msgs, { me: true, t: text, ...(img ? { img } : {}), time: nowTime() }] } : x));
     scheduleReply(chatId, c.mode);
   };
   const openChat = (id) => { setOpenId(id); setTab('chats'); setChats(cs => cs.map(c => c.id === id ? { ...c, unread: 0 } : c)); };

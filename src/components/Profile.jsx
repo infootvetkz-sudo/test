@@ -3,6 +3,7 @@ import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersH
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
 import { AiImprove, AiSettings } from './AiTools.jsx';
+import { PhotoGallery, usePhotoPicker, MAX_PHOTOS } from './Photos.jsx';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
 export function Profile({ me, setMe, t, mode, setMode }) {
@@ -12,12 +13,22 @@ export function Profile({ me, setMe, t, mode, setMode }) {
   useEffect(() => { setDraft(me.modes[tab]); }, [tab]);
   const m = me.modes[tab];
   const setModeData = (data) => setMe({ ...me, modes: { ...me.modes, [tab]: data } });
+  const photos = me.photos || (me.photo ? [me.photo] : []);
+  const setPhotos = (list) => setMe({ ...me, photos: list, photo: list[0] || null });
+  const avatarPicker = usePhotoPicker(t.code);
   const doSave = () => { setModeData({ ...draft, on: m.on, visible: m.visible }); setFlash(true); setTimeout(() => setFlash(false), 1500); };
 
   return (
     <div data-mode={tab} className="flex flex-col gap-4">
       <div className="bg-surface border border-line rounded-3xl p-5 flex items-center gap-4">
-        <Avatar user={{ name: me.name, g: ['#F7A35C', '#2E8B57'] }} photo={me.photo} size={68} />
+        <button type="button" onClick={avatarPicker.pick} className="relative rounded-full shrink-0" aria-label={t.ph_change}>
+          <Avatar user={{ name: me.name, g: ['#F7A35C', '#2E8B57'] }} photo={me.photo} size={68} />
+          <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-accent text-accentink grid place-items-center border-2 border-surface">
+            {avatarPicker.busy ? <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <Camera size={13} />}
+          </span>
+        </button>
+        <input ref={avatarPicker.inputRef} id="avatar-photo" type="file" accept="image/*" hidden
+          onChange={avatarPicker.handle(list => setPhotos([list[0], ...photos].slice(0, MAX_PHOTOS)))} />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl font-semibold leading-tight">{me.name}, <span className="tabular">{me.age}</span></h2>
           <p className="text-sm text-muted flex items-center gap-1"><MapPin size={13} />{me.city}</p>
@@ -28,6 +39,9 @@ export function Profile({ me, setMe, t, mode, setMode }) {
           </div>
         </div>
       </div>
+
+      {avatarPicker.error && <p role="alert" className="text-xs text-accent -mt-2">{avatarPicker.error}</p>}
+      <PhotoGallery photos={photos} setPhotos={setPhotos} t={t} />
 
       <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-surface2 border border-line" role="tablist">
         {MODES.map(x => { const Ic = MODE_ICON[x]; return (

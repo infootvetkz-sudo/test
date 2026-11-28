@@ -3,6 +3,8 @@ import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersH
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
 import { AiButton, AiErrorNote, useAi } from './AiTools.jsx';
+import { usePhotoPicker, Lightbox } from './Photos.jsx';
+import { Paperclip } from 'lucide-react';
 import { generateIcebreakers } from '../lib/ai.js';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
@@ -25,7 +27,7 @@ export function ChatList({ chats, t, openChat, filter, setFilter }) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2"><span className="font-semibold truncate">{u.name}</span><ModeBadge mode={c.mode} t={t} /></div>
-              <p className={cx('text-sm truncate', c.unread ? 'text-ink font-medium' : 'text-muted')}>{last ? (last.me ? 'Вы: ' : '') + last.t : t.waiting}</p>
+              <p className={cx('text-sm truncate', c.unread ? 'text-ink font-medium' : 'text-muted')}>{last ? (last.me ? 'Вы: ' : '') + (last.t || (last.img ? '📷 ' + t.photo_msg : '')) : t.waiting}</p>
             </div>
             <div className="flex flex-col items-end gap-1 shrink-0">
               <span className="text-[11px] text-muted tabular">{last ? last.time : ''}</span>
@@ -49,7 +51,16 @@ export function ChatView({ chat, me, t, onBack, onSend }) {
   };
   const endRef = useRef();
   useEffect(() => { endRef.current && endRef.current.scrollIntoView({ block: 'end' }); }, [chat.msgs.length]);
-  const send = (s) => { const v = (s ?? text).trim(); if (!v) return; onSend(chat.id, v); setText(''); };
+  const [img, setImg] = useState(null);
+  const [view, setView] = useState(null);
+  const picker = usePhotoPicker(t.code, { maxSide: 1280, quality: 0.8 });
+  const send = (s) => {
+    const v = (s ?? text).trim();
+    const withImg = s === undefined ? img : null;
+    if (!v && !withImg) return;
+    onSend(chat.id, v, withImg);
+    setText(''); if (withImg) setImg(null);
+  };
   const d = u.modes[chat.mode];
   const context = chat.mode === 'business' ? `${d.role} · ${d.industry}` : chat.mode === 'friends' ? (d.activities || []).join(', ') : d.goal;
   return (
@@ -67,6 +78,11 @@ export function ChatView({ chat, me, t, onBack, onSend }) {
         {chat.msgs.length === 0 && <p className="text-sm text-muted text-center py-6">{t.waiting}…</p>}
         {chat.msgs.map((m, i) => (
           <div key={i} className={cx('max-w-[80%] px-3.5 py-2 rounded-2xl text-sm leading-relaxed anim-pop', m.me ? 'self-end bg-accent text-accentink rounded-br-md' : 'self-start bg-surface border border-line rounded-bl-md')}>
+            {m.img && (
+              <button type="button" onClick={() => setView(m.img)} className={cx('block -mx-2 -mt-0.5 mb-1 rounded-xl overflow-hidden', !m.t && '-mb-0')} aria-label={t.ph_open}>
+                <img src={m.img} alt={t.photo_msg} className="block w-[220px] max-w-full max-h-[300px] object-cover" />
+              </button>
+            )}
             {m.t}<span className={cx('block text-[10px] mt-0.5 tabular', m.me ? 'opacity-70 text-right' : 'text-muted')}>{m.time}</span>
           </div>
         ))}
@@ -91,10 +107,22 @@ export function ChatView({ chat, me, t, onBack, onSend }) {
             <button key={s} type="button" onClick={() => send(s)} className="shrink-0 text-xs px-3 py-1.5 rounded-full border border-line bg-surface hover:border-accent max-w-[260px] truncate">{s}</button>
           ))}
         </div>
+        {(img || picker.busy) && (
+          <div className="flex items-center gap-2 bg-surface border border-line rounded-xl p-2 anim-pop">
+            {img ? <img src={img} alt="" className="w-14 h-14 rounded-lg object-cover" /> : <span className="w-14 h-14 rounded-lg bg-surface2 grid place-items-center"><span className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" /></span>}
+            <span className="text-sm text-muted flex-1">📷 {t.photo_msg}</span>
+            {img && <button type="button" onClick={() => setImg(null)} aria-label={t.remove_attach} className="w-8 h-8 rounded-full grid place-items-center text-muted hover:text-ink"><X size={16} /></button>}
+          </div>
+        )}
+        {picker.error && <p role="alert" className="text-xs text-accent">{picker.error}</p>}
         <form className="flex gap-2" onSubmit={e => { e.preventDefault(); send(); }}>
+          <button type="button" onClick={picker.pick} aria-label={t.attach} title={t.attach}
+            className="w-12 shrink-0 rounded-xl border border-line bg-surface grid place-items-center text-muted hover:text-accent hover:border-accent"><Paperclip size={18} /></button>
+          <input ref={picker.inputRef} id="chat-photo" type="file" accept="image/*" hidden onChange={picker.handle(list => setImg(list[0]))} />
           <input id="chat-input" className={inputCls} placeholder={t.type_msg} value={text} onChange={e => setText(e.target.value)} />
           <button type="submit" aria-label={t.send} className="w-12 shrink-0 rounded-xl bg-accent text-accentink grid place-items-center"><Send size={18} /></button>
         </form>
+        <Lightbox src={view} onClose={() => setView(null)} label={t.ph_close} />
       </div>
     </div>
   );

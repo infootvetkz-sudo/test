@@ -134,7 +134,7 @@ export async function generateIcebreakers({ me, user, mode, lang, history = [] }
     : mode === 'friends' ? 'дружелюбный, лёгкий, на «ты», с предложением что-то сделать вместе'
     : 'тёплый, лёгкий, на «ты», с искренним интересом, без пошлости и банальных комплиментов';
   const chatPart = history.length
-    ? `\n\nПоследние сообщения в чате:\n${history.slice(-6).map(m => (m.me ? 'Я: ' : `${user.name}: `) + m.t).join('\n')}\nПредложи, как продолжить разговор.`
+    ? `\n\nПоследние сообщения в чате:\n${history.slice(-6).map(m => (m.me ? 'Я: ' : `${user.name}: `) + (m.t || '[фото]')).join('\n')}\nПредложи, как продолжить разговор.`
     : '\n\nЭто первое сообщение после лайка.';
   const text = await chat([
     { role: 'system', content: SYSTEM(lang) },
@@ -251,7 +251,7 @@ export function assistantSystem({ me, users, chats, mode, lang }) {
   const myModes = MODES_ALL.filter(m => me.modes[m]?.on);
   const chatList = chats.map(c => {
     const u = users.find(x => x.id === c.userId);
-    const last = c.msgs.slice(-3).map(m => (m.me ? 'Я' : u?.name) + ': ' + m.t).join(' / ');
+    const last = c.msgs.slice(-3).map(m => (m.me ? 'Я' : u?.name) + ': ' + (m.t || '[фото]')).join(' / ');
     return `- ${u?.name} (id=${c.userId}, режим ${c.mode}): ${last || 'переписки пока нет'}`;
   }).join('\n');
   return `${SYSTEM(lang)}

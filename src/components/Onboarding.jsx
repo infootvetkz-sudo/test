@@ -3,6 +3,7 @@ import { Heart, Users, Briefcase, X, Send, MessageCircle, User, MapPin, SlidersH
 import { MODES, MODE_ICON, MODE_EMOJI, CITIES, LOVE_GOALS, KIDS, LOVE_INTERESTS, ACTIVITIES, FREE_TIME, ROLES, INDUSTRIES, REQUESTS, ROLE_GROUP, ICEBREAKERS, USERS, byId, REPLIES, SAMPLE_CHATS, DEFAULT_PROFILE } from '../lib/data.js';
 import { load, save, cx, nowTime } from '../lib/utils.js';
 import { AiImprove } from './AiTools.jsx';
+import { compressImage, imageErrorText } from '../lib/image.js';
 import { Avatar, Chip, Field, inputCls, Toggle, ModeFields, Logo, LangSwitch, ModeSwitcher, Tag, Sheet, ModeBadge } from './ui.jsx';
 
 export function Onboarding({ t, lang, setLang, initial, onDone }) {
@@ -12,9 +13,12 @@ export function Onboarding({ t, lang, setLang, initial, onDone }) {
   const fileRef = useRef();
   const activeModes = MODES.filter(m => p.modes[m].on);
   const setMode = (m, data) => setP({ ...p, modes: { ...p.modes, [m]: data } });
-  const onFile = (e) => {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => setP({ ...p, photo: r.result }); r.readAsDataURL(f);
+  const [photoErr, setPhotoErr] = useState('');
+  const onFile = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    setPhotoErr('');
+    try { const img = await compressImage(f); setP(prev => ({ ...prev, photo: img, photos: [img, ...(prev.photos || []).slice(1)] })); }
+    catch (err) { setPhotoErr(imageErrorText(err, t.code)); }
   };
   const dm = activeModes.includes(detailMode) ? detailMode : activeModes[0];
 
@@ -52,7 +56,7 @@ export function Onboarding({ t, lang, setLang, initial, onDone }) {
                   <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-accent text-accentink grid place-items-center border-2 border-surface"><Camera size={15} /></span>
                 </button>
                 <input ref={fileRef} id="ob-photo" type="file" accept="image/*" hidden onChange={onFile} />
-                <div className="text-sm text-muted">{t.upload}<br /><span className="text-xs">JPG / PNG</span></div>
+                <div className="text-sm text-muted">{t.upload}<br /><span className="text-xs">JPG / PNG / WEBP</span>{photoErr && <span role="alert" className="block text-xs text-accent mt-1">{photoErr}</span>}</div>
               </div>
               <div className="grid grid-cols-[1fr_96px] gap-3">
                 <Field label={t.name}><input id="ob-name" className={inputCls} value={p.name} onChange={e => setP({ ...p, name: e.target.value })} /></Field>
